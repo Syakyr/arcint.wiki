@@ -17,32 +17,43 @@ measurements, decisions, and run procedure.
 | [[Handoff-B60]] | Operational slice: what artifacts exist, host prerequisites, spin-up procedure, failure triage by layer. |
 | [[Runbook-B60-Leg]] | The measured B60 leg: `podman` + `llama-swap`, serial vs MTP arms, cold/warm cache, and the results sheet. |
 
-## Branch model
+## Branch / PR state (updated 2026-09-26, end of session)
 
-- **`main`** — the working branch. Builds the Docker toolbox and carries the
-  engine at a **pinned, measured** OpenVINO patch ceiling. Optimised for the
-  B60.
-- **`pr/docker-toolbox`** — the sanitized, additive-only subset cut from
-  `marfrit/arcint@main`, for upstream review.
-- **`archive/docker-investigation`** — the frozen original branch, untouched.
+`main` = **`2e709dc`** — the p15 toolbox is merged and is the working baseline.
 
-## Evidence classes
+| Ref | Ceiling | 0037 | State |
+|---|---|---|---|
+| `main` | 0033 / `marfrit-p15` | corrupt, **not applied** | merged (PR #2), built, unit-green, smoke-green, B60-measured |
+| `merge/qfn-0.5.3-p0049` (PR #1) | 0049 | **fixed** `bfd2986`, applied | building — brings 0042 (B60 page-fault fix), 0043 (native expert formats), PLE-disk (26.82 GiB -> 2.884 MiB) |
+| `pr/docker-toolbox` (upstream marfrit#5) | 0033 | corrupt, not applied | open, additive, 676 insertions |
+| `archive/docker-investigation` | — | — | frozen at `ad39322`, the pre-doc-move record |
 
-Every claim on these pages carries a class, per the repo convention:
+Spent branches `merge/toolbox-p15` and `docker-toolbox-investigation` were
+deleted after merging; both commits remain reachable from `main`.
 
-- `code` — read from source
-- `measured-here` — exercised on this host / this fork's CI
-- `unverified` — designed but not run
+**No git tags exist for the toolbox.** All 25 local tags are upstream's
+(`v0.1.0`..`v0.5.0`); `origin` carries none. To tag the p15 baseline:
 
-## Known caveat: the `marfrit-pN` stamp does not identify a patch set
+```bash
+git tag v0.5.0-toolbox-p15 && git push origin v0.5.0-toolbox-p15
+gh workflow run build-toolbox.yml --repo Syakyr/arcint \
+  --ref v0.5.0-toolbox-p15 -f tiers=all -f channel=p15
+```
 
-From patch **0046** onward the version stamp deliberately stays at
-`marfrit-p19` across many different patch sets. The upstream patch README
-discloses this four times:
+Note the workflow is `workflow_dispatch` only — **pushing a tag builds nothing
+by itself**; `--ref` is what builds from it. Tier 1's tag is hardcoded
+`2026.4.0-marfrit-p15` regardless of the git tag, so tier 1 has no per-tag
+identity (harmless while the pin and patch set are unchanged).
 
-> the version stamp stays at `marfrit-p19` (disclosed: `p19` is also the
-> 0003-0043 stamp, so the 0046 build is identified by its env/parse
-> symbols, not the stamp)
+## Two things learned the hard way
 
-**Do not tag images by patch level.** Tag by the arcint tree SHA plus the
-explicit patch ceiling actually applied. See [[Investigation]] §8.
+1. **`patches/0037` on upstream `main` is corrupt** — its last hunk declares
+   82 new / 6 old and carries 77 / 2, plus a blank context line that lost its
+   leading space. `git apply` refuses it at line 436. The p15 ceiling avoids
+   it; only the 0049 branch resolves it by taking qfndev's re-export
+   (`bfd2986`).
+
+2. **A green `test_patches_mirror` is not evidence the series builds.** The
+   mirror test checks only existence and byte-identity, never parsability — so
+   it passed while mirroring the corrupt blob.
+
