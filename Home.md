@@ -16,17 +16,67 @@ measurements, decisions, and run procedure.
 | [[Investigation]] | Can arcint be packed like [kyuz0/intel-b70-ai-toolboxes](https://github.com/kyuz0/intel-b70-ai-toolboxes)? Gap analysis, the two-tier image design, and the append-only status log of every CI run. |
 | [[Handoff-B60]] | Operational slice: what artifacts exist, host prerequisites, spin-up procedure, failure triage by layer. |
 | [[Runbook-B60-Leg]] | The measured B60 leg: `podman` + `llama-swap`, serial vs MTP arms, cold/warm cache, and the results sheet. |
+| [[Dual-B60-Host-Tier]] | Feasibility charter: 2× B60 + system RAM for Qwen3.8-Flash-Next against the 2×3090 reference shape. Charter only — nothing measured yet. |
 
-## Branch / PR state (updated 2026-09-26, end of session)
+## Branch / PR state (updated 2026-09-27, end of session)
 
-`main` = **`2e709dc`** — the p15 toolbox is merged and is the working baseline.
+`main` = **`2e709dc`** — still the p15 toolbox baseline. **PR #3 is open and not yet merged.**
 
 | Ref | Ceiling | 0037 | State |
 |---|---|---|---|
 | `main` | 0033 / `marfrit-p15` | corrupt, **not applied** | merged (PR #2), built, unit-green, smoke-green, B60-measured |
-| `merge/qfn-0.5.3-p0049` (PR #1) | 0049 | **fixed** `bfd2986`, applied | building — brings 0042 (B60 page-fault fix), 0043 (native expert formats), PLE-disk (26.82 GiB -> 2.884 MiB) |
+| `sync/upstream-main` (**PR #3**) | **0067 / `+p20`** | **fixed** (upstream `ab19b09` re-export), applied | **OPEN, MERGEABLE** — parity with `marfrit/arcint@main` (v0.5.0.1) + ceiling bump. CI run `36320093483` in progress |
+| ~~`merge/qfn-0.5.3-p0049` (PR #1)~~ | 0049 | fixed | **CLOSED 2026-09-27** — superseded by #3; targeted the older `qfndev@459121a` snapshot. Branch kept for the record |
 | `pr/docker-toolbox` (upstream marfrit#5) | 0033 | corrupt, not applied | open, additive, 676 insertions |
 | `archive/docker-investigation` | — | — | frozen at `ad39322`, the pre-doc-move record |
+
+### What PR #3 changes about the images
+
+Tier 1 is **tagged by pin + ceiling, not by patch level**, because the
+`marfrit-pN` stamp stops identifying a patch set from 0046 on (upstream's own
+README: builds of 0044–0067 shipped under the `p19` stamp):
+
+```
+2026.4.0-marfrit-p15  ->  2026.4.0-ov71640275d29-ceiling0067
+```
+
+The ceiling is also an OCI label, so `docker inspect` answers "which patch set is
+this" without opening the container:
+
+```bash
+docker inspect -f '{{index .Config.Labels "ai.arcint.ov.patchceiling"}}' <tier1>   # expect 0067
+```
+
+**Tier 1 must be rebuilt for parity** — the patch set changes from `0003–0033`
+(+p15) to `0003–0067` (+p20). v0.5.0.1's CHANGELOG: *"the floor rises from
+0.5.0's `+p15`: the native per-expert route needs patches 0044–0067."* Building
+the merged engine on a +p15 base would put it under its own declared floor.
+Tier 1 is the heavy job: **~1h50m** (measured, run 36262411966).
+
+### The tier2-engine failure that started this
+
+Run 36262411966 was **not a code defect**. Reproduced locally and A/B controlled:
+
+```
+A  fixed invocation    599 cases run, 0 failed, 2 skipped                    rc=0
+B  PR #1's invocation  599 cases run, 0 failed, 2 skipped
+                       1 unnamed skip exceeds --max-skips 0                   rc=1
+```
+
+`gguf_iq_decoders_match_gguf_py_on_the_real_shard` (upstream `b07470b`) skips
+without `ARCINT_GGUF_REAL` but was never named in ctest's `--allow-skip` list.
+Upstream fixed it in `e21ddf9`, which is in their `main` — so merging their main
+first makes tier2 green with no cherry-pick. (599 locally vs 606 in CI: CI builds
+with `ARCINT_OPENVINO=ON`, which adds 7 cases.)
+
+### ⚠ Parity deletes `docs/campaigns/` from `main`
+
+The merge drops **45 files under `docs/`**, including all 21 campaign documents,
+because upstream moved the dated record to `qfndev` (their `00340b8`). The
+campaign docs **do** exist on `upstream/qfndev` and are **newer** than the copies
+our `main` had — it is not a pure move. `AGENTS.md`'s RTFM mandate still says to
+read `docs/campaigns/README.md`, which will not exist on `main`. **Read the
+campaigns from `qfndev`.** See [[Dual-B60-Host-Tier]] for the consequence.
 
 Spent branches `merge/toolbox-p15` and `docker-toolbox-investigation` were
 deleted after merging; both commits remain reachable from `main`.
