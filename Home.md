@@ -26,10 +26,41 @@ measurements, decisions, and run procedure.
 | Ref | Ceiling | 0037 | State |
 |---|---|---|---|
 | `main` | 0033 / `marfrit-p15` | corrupt, **not applied** | merged (PR #2), built, unit-green, smoke-green, B60-measured |
-| `sync/upstream-main` (**PR #3**) | **0067 / `+p20`** | **fixed** (upstream `ab19b09` re-export), applied | **OPEN, MERGEABLE** — parity with `marfrit/arcint@main` (v0.5.0.1) + ceiling bump. CI run `36320093483` in progress |
-| ~~`merge/qfn-0.5.3-p0049` (PR #1)~~ | 0049 | fixed | **CLOSED 2026-09-27** — superseded by #3; targeted the older `qfndev@459121a` snapshot. Branch kept for the record |
+| `sync/upstream-main` (**PR #3**) | **0067 / `+p20`** | **fixed** (upstream `ab19b09` re-export), applied | **OPEN, MERGEABLE, CI GREEN** — run 36320093483: `ns` ✓ `tier1-openvino` ✓ (1h18m) `tier2-engine` ✓ (`ctest -L unit` 5/5). Ready to merge |
+| `exp/dual-b60-host-tier` | 0067 | fixed | **LIVE** — dev image infra. Descends from `sync/upstream-main`, so it merges cleanly after #3. See [[Dual-B60-Dev-Setup]] |
+| ~~`merge/qfn-0.5.3-p0049` (PR #1)~~ | 0049 | fixed | **CLOSED 2026-09-27** — superseded by #3. Branch kept for the record |
 | `pr/docker-toolbox` (upstream marfrit#5) | 0033 | corrupt, not applied | open, additive, 676 insertions |
 | `archive/docker-investigation` | — | — | frozen at `ad39322`, the pre-doc-move record |
+
+### Dev image (`exp/dual-b60-host-tier`) — built and verified in CI
+
+Image: **`ghcr.io/syakyr/arcint-dev:dev`** (channel) / `:dev-<sha>` (immutable)
+
+Confirmed from the CI smoke test:
+
+| component | version |
+|---|---|
+| gcc | 15.3.1 |
+| cmake | 3.31.11 |
+| gh | 2.87.3 |
+| node | **22.22.2** (satisfies pi's ≥ 22.19.0 — asserted at build time, not assumed) |
+| pi | 0.85.1 |
+| OpenVINO | present at `/usr/lib/marfrit-openvino` |
+| Level Zero | `libze_loader.so.1`, `libze_intel_gpu.so.1` (+ tracing/validation layers) |
+
+**Not yet validated:** the image has never run against a real GPU. First real check
+is `./docker/dev-run.sh --check` on the B60 host, then `clinfo` inside it.
+
+Three build failures were fixed along the way, all of them *our* bugs, not the
+image's — worth remembering because each was a diagnostic that could not tell good
+from bad:
+
+1. `grep -q level_zero` — Level Zero libs are named `libze_*`; the string never
+   appears, so the check could never pass. Fixed to `libze_(loader|intel_gpu)`.
+2. Single-quoted grep pattern inside `bash -c '...'` — terminated the outer
+   quoting, giving `syntax error near unexpected token '('`.
+3. `clinfo` / `fuser` were referenced by this wiki's own guide but **not installed**
+   in the image. Added `clinfo`, `psmisc`, `numactl`.
 
 ### What PR #3 changes about the images
 
