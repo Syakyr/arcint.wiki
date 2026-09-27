@@ -17,6 +17,7 @@ measurements, decisions, and run procedure.
 | [[Handoff-B60]] | Operational slice: what artifacts exist, host prerequisites, spin-up procedure, failure triage by layer. |
 | [[Runbook-B60-Leg]] | The measured B60 leg: `podman` + `llama-swap`, serial vs MTP arms, cold/warm cache, and the results sheet. |
 | [[Dual-B60-Host-Tier]] | Feasibility charter: 2× B60 + system RAM for Qwen3.8-Flash-Next against the 2×3090 reference shape. Charter only — nothing measured yet. |
+| [[Dual-B60-Dev-Setup]] | **Operator setup guide** for the dev environment: provision the deploy key + tokens, prep the host, pull, run, verify, troubleshoot. Written to be read cold, weeks later. |
 
 ## Branch / PR state (updated 2026-09-27, end of session)
 
