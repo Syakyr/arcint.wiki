@@ -18,6 +18,7 @@ measurements, decisions, and run procedure.
 | [[Runbook-B60-Leg]] | The measured B60 leg: `podman` + `llama-swap`, serial vs MTP arms, cold/warm cache, and the results sheet. |
 | [[Dual-B60-Host-Tier]] | Feasibility charter: 2× B60 + system RAM for Qwen3.8-Flash-Next against the 2×3090 reference shape. Charter only — nothing measured yet. |
 | [[Dual-B60-Dev-Setup]] | **Operator setup guide** for the dev environment: provision the deploy key + tokens, prep the host, pull, run, verify, troubleshoot. Written to be read cold, weeks later. |
+| [[Docket-Coder-Decode-B60]] | Open docket: the coder decodes at **34.7 t/s** against its standing gated **66.5 t/s** on the B60. Recorded references, six hypotheses each with the test that kills it, the A/B matrix, the card-window protocol, and a separate sub-docket for the looping output. Nothing measured yet. |
 
 ## Branch / PR state (updated 2026-09-27, end of session)
 
@@ -28,6 +29,7 @@ measurements, decisions, and run procedure.
 | `main` | 0033 / `marfrit-p15` | corrupt, **not applied** | merged (PR #2), built, unit-green, smoke-green, B60-measured |
 | `sync/upstream-main` (**PR #3**) | **0067 / `+p20`** | **fixed** (upstream `ab19b09` re-export), applied | **OPEN, MERGEABLE, CI GREEN** — run 36320093483: `ns` ✓ `tier1-openvino` ✓ (1h18m) `tier2-engine` ✓ (`ctest -L unit` 5/5). Ready to merge |
 | `exp/dual-b60-host-tier` | 0067 | fixed | **LIVE** — dev image infra. Descends from `sync/upstream-main`, so it merges cleanly after #3. See [[Dual-B60-Dev-Setup]] |
+| `pr/allowlist-refusal-diagnosis` | 0067 | fixed | **NEW 2026-09-27** — one commit (`50644fc`) off `sync/upstream-main`: allowlist refusals name the artifact behind the name. Touches none of the files the 19 sync commits touch, so it rebases clean onto `upstream/main` for a single-commit upstream PR. Not pushed |
 | ~~`merge/qfn-0.5.3-p0049` (PR #1)~~ | 0049 | fixed | **CLOSED 2026-09-27** — superseded by #3. Branch kept for the record |
 | `pr/docker-toolbox` (upstream marfrit#5) | 0033 | corrupt, not applied | open, additive, 676 insertions |
 | `archive/docker-investigation` | — | — | frozen at `ad39322`, the pre-doc-move record |
